@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AbarMatch | مینی‌اپ همسان‌گزینی هوشمند</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f131f;
+            --card-bg: #181f33;
+            --accent-color: #00e699;
+            --primary-gradient: linear-gradient(135deg, #6366f1, #a855f7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #2e3852;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Vazirmatn, Tahoma, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .brand {
+            font-size: 18px;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .badge {
+            background: rgba(0, 230, 153, 0.15);
+            color: var(--accent-color);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        /* تب‌های ناوبری بالای صفحه */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .tab-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--accent-color);
+            color: #0f131f;
+            border-color: var(--accent-color);
+        }
+        /* کارت کاندیدا */
+        .match-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .score-circle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(0, 230, 153, 0.1);
+            border: 3px solid var(--accent-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .score-num {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent-color);
+        }
+        .score-label {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+        .user-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .verified-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: #38bdf8;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 16px 0;
+        }
+        .tag {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .bio-box {
+            background: rgba(0,0,0,0.25);
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .btn-action {
+            flex: 1;
+            padding: 14px;
+            border-radius: 16px;
+            border: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.1s;
+        }
+        .btn-action:active {
+            transform: scale(0.97);
+        }
+        .btn-like {
+            background: var(--accent-color);
+            color: #0f131f;
+        }
+        .btn-pass {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        /* مایند مپ لیست رشته‌ها */
+        .field-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .field-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 14px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .field-item.selected {
+            border-color: var(--accent-color);
+            background: rgba(0, 230, 153, 0.08);
+        }
+        .rank-badge {
+            background: var(--accent-color);
+            color: #0f131f;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        /* نوار ناوبری پایین */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #121726;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .nav-item.active {
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">AbarMatch AI</div>
+        <div class="badge">نسخه تلگرام وب ۱.۰</div>
+    </div>
+
+    <!-- تب‌های ناوبری -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('discover')">🔍 کشف افراد</button>
+        <button class="tab-btn" onclick="showTab('mindmap')">🎓 مایند مپ رشته‌ها</button>
+        <button class="tab-btn" onclick="showTab('lifestyle')">☕ سبک زندگی</button>
+    </div>
+
+    <!-- بخش کشف کاندیدا -->
+    <div id="tab-discover">
+        <div class="match-card">
+            <div class="score-circle">
+                <span class="score-num" id="cand-score">۸۸٪</span>
+                <span class="score-label">هم‌افزایی</span>
+            </div>
+            <div class="user-name" id="cand-name">سارا، ۲۴ سال</div>
+            <div class="verified-tag">🛡️ هویت تایید شده</div>
+
+            <div class="tag-list">
+                <div class="tag">📐 مهندسی کامپیوتر و هوش مصنوعی</div>
+                <div class="tag">🎓 کارشناسی ارشد (شریف)</div>
+                <div class="tag">📍 تهران (اصالت: تبریز)</div>
+                <div class="tag">🧠 INTJ (تحلیل‌گر)</div>
+            </div>
+
+            <div class="bio-box">
+                علاقه‌مند به معماری هوش مصنوعی، مباحث عمیق فلسفی، کتابخوانی و پیاده‌روی در طبیعت.
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn-action btn-pass" onclick="nextCandidate()">❌ بعداً</button>
+                <button class="btn-action btn-like" onclick="likeCandidate()">❤️ علاقه‌مندم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- بخش مایند مپ لمسی رشته‌ها -->
+    <div id="tab-mindmap" style="display: none;">
+        <h3 style="font-size: 15px; margin-bottom: 12px; color: var(--text-muted);">رشته‌های مورد نظر را به ترتیب لمس کنید:</h3>
+        <div class="field-list" id="fields-container">
+            <!-- آیتم‌ها توسط جاوااسکریپت پر می‌شوند -->
+        </div>
+    </div>
+
+    <!-- بخش سبک زندگی و خط قرمزها -->
+    <div id="tab-lifestyle" style="display: none;">
+        <div class="match-card">
+            <h3 style="font-size: 16px; margin-bottom: 16px;">☕ سبک زندگی و خط قرمزها</h3>
+            
+            <label style="font-size: 13px; color: var(--text-muted);">وضعیت قصد مهاجرت:</label>
+            <div class="tag-list" style="margin-top: 6px;">
+                <div class="tag" style="border-color: var(--accent-color);">قصد مهاجرت دارم</div>
+                <div class="tag">ماندن در ایران</div>
+                <div class="tag">مردد / وابسته به شرایط</div>
+            </div>
+
+            <label style="font-size: 13px; color: var(--text-muted); margin-top: 14px; display: block;">دخانیات و سیگار:</label>
+            <div class="tag-list" style="margin-top: 6px;">
+                <div class="tag" style="border-color: #ef4444; color: #ef4444;">🚫 خط قرمز مطلق</div>
+                <div class="tag">گاهی / تفریحی</div>
+                <div class="tag">مهم نیست</div>
+            </div>
+
+            <label style="font-size: 13px; color: var(--text-muted); margin-top: 14px; display: block;">حیوان خانگی:</label>
+            <div class="tag-list" style="margin-top: 6px;">
+                <div class="tag">علاقه‌مندم / دارم</div>
+                <div class="tag">حساسیت / مخالف</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ناوبری پایین -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showTab('discover')">
+            <span>🔍</span>
+            <span>کشف</span>
+        </div>
+        <div class="nav-item" onclick="showTab('mindmap')">
+            <span>🎓</span>
+            <span>رشته‌ها</span>
+        </div>
+        <div class="nav-item" onclick="showTab('lifestyle')">
+            <span>☕</span>
+            <span>زندگی</span>
+        </div>
+    </div>
+
+    <script>
+        // اتصال به تلگرام وب‌اپ
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
+        }
+
+        const sampleFields = [
+            "مهندسی کامپیوتر و نرم‌افزار",
+            "هوش مصنوعی و علوم داده",
+            "پزشکی عمومی و تخصص",
+            "دندان‌پزشکی",
+            "حقوق و وکالت",
+            "روان‌شناسی بالینی",
+            "مدیریت بازرگانی و MBA",
+            "سینما و کارگردانی"
+        ];
+        let selectedFields = ["مهندسی کامپیوتر و نرم‌افزار", "هوش مصنوعی و علوم داده"];
+
+        function renderFields() {
+            const container = document.getElementById("fields-container");
+            container.innerHTML = "";
+            sampleFields.forEach(f => {
+                const isSelected = selectedFields.includes(f);
+                const rank = selectedFields.indexOf(f) + 1;
+                const div = document.createElement("div");
+                div.className = `field-item ${isSelected ? 'selected' : ''}`;
+                div.innerHTML = `
+                    <span>${f}</span>
+                    ${isSelected ? `<span class="rank-badge">${rank}</span>` : `<span style="color:var(--text-muted)">➕</span>`}
+                `;
+                div.onclick = () => toggleField(f);
+                container.appendChild(div);
+            });
+        }
+
+        function toggleField(f) {
+            if (selectedFields.includes(f)) {
+                selectedFields = selectedFields.filter(item => item !== f);
+            } else {
+                selectedFields.push(f);
+            }
+            renderFields();
+        }
+
+        function showTab(tabName) {
+            document.getElementById("tab-discover").style.display = tabName === 'discover' ? 'block' : 'none';
+            document.getElementById("tab-mindmap").style.display = tabName === 'mindmap' ? 'block' : 'none';
+            document.getElementById("tab-lifestyle").style.display = tabName === 'lifestyle' ? 'block' : 'none';
+
+            document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
+                btn.classList.toggle("active", 
+                    (tabName === 'discover' && idx === 0) ||
+                    (tabName === 'mindmap' && idx === 1) ||
+                    (tabName === 'lifestyle' && idx === 2)
+                );
+            });
+            if (tabName === 'mindmap') renderFields();
+        }
+
+        const candidates = [
+            { name: "سارا، ۲۴ سال", score: "۸۸٪", bio: "علاقه‌مند به هوش مصنوعی و گفت‌وگوهای عمیق فلسفی." },
+            { name: "مینا، ۲۶ سال", score: "۸۱٪", bio: "پزشک عمومی، عاشق ادبیات، کافه‌گردی و آرامش." },
+            { name: "علیرضا، ۲۶ سال", score: "۷۹٪", bio: "مهندس نرم‌افزار، اهل سفر، ورزش و توسعه فردی." }
+        ];
+        let candIndex = 0;
+
+        function nextCandidate() {
+            candIndex = (candIndex + 1) % candidates.length;
+            const c = candidates[candIndex];
+            document.getElementById("cand-name").innerText = c.name;
+            document.getElementById("cand-score").innerText = c.score;
+        }
+
+        function likeCandidate() {
+            alert("علاقه‌مندی شما ثبت شد! در صورت تمایل طرف مقابل، آیدی تبادل می‌گردد.");
+            nextCandidate();
+        }
+
+        renderFields();
+    </script>
+</body>
+</html>
