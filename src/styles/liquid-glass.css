@@ -1,0 +1,64 @@
+/* ==========================================================================
+   LIQUID GLASS DESIGN SYSTEM — CORE TOKENS & UTILITIES
+   ========================================================================== */
+
+:root {
+  /* --- Surface Tints (Light Mode) --- */
+  --lg-bg-thin: rgba(255, 255, 255, 0.28);
+  --lg-bg-regular: rgba(255, 255, 255, 0.52);
+  --lg-bg-thick: rgba(255, 255, 255, 0.76);
+  --lg-bg-recessed: rgba(15, 23, 42, 0.06);
+  --lg-bg-inner-item: rgba(255, 255, 255, 0.42);
+
+  /* --- Optical Blur & Saturation --- */
+  --lg-blur-thin: blur(14px) saturate(170%);
+  --lg-blur-regular: blur(26px) saturate(190%);
+  --lg-blur-thick: blur(42px) saturate(210%);
+
+  /* --- Specular Borders & Rim Highlights --- */
+  --lg-border-color: rgba(255, 255, 255, 0.55);
+  --lg-border-subtle: rgba(15, 23, 42, 0.08);
+  --lg-specular-rim: inset 0 1px 1px rgba(255, 255, 255, 0.85),
+                     inset 0 -1px 1px rgba(255, 255, 255, 0.2);
+  --lg-specular-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.0) 45%
+  );
+
+  /* --- Ambient & Depth Shadows --- */
+  --lg-shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --lg-shadow-md: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --lg-shadow-lg: 0 24px 64px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* --- Springs & Transitions --- */
+  --lg-spring-press: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1),
+                     box-shadow 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --lg-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="dark"],
+.dark {
+  /* --- Surface Tints (Dark Mode) --- */
+  --lg-bg-thin: rgba(255, 255, 255, 0.08);
+  --lg-bg-regular: rgba(28, 30, 40, 0.54);
+  --lg-bg-thick: rgba(22, 24, 34, 0.78);
+  --lg-bg-recessed: rgba(0, 0, 0, 0.50);
+  --lg-bg-inner-item: rgba(255, 255, 255, 0.06);
+
+  /* --- Specular Borders & Rim Highlights --- */
+  --lg-border-color: rgba(255, 255, 255, 0.12);
+  --lg-border-subtle: rgba(255, 255, 255, 0.06);
+  --lg-specular-rim: inset 0 1px 1px rgba(255, 255, 255, 0.24),
+                     inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+  --lg-specular-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.0) 45%
+  );
+
+  /* --- Ambient & Depth Shadows --- */
+  --lg-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --lg-shadow-md: 0 14px 34px rgba(0, 0, 0, 0.45);
+  --lg-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+}

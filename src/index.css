@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "./styles/liquid-glass.css";
+@import "./styles/liquid-glass-extended.css";
+
+@layer base {
+  :root {
+    --glass-bg: var(--lg-bg-regular);
+    --glass-border: var(--lg-border-color);
+    --glass-shine: rgba(255, 255, 255, 0.25);
+    --glass-shadow: var(--lg-shadow-md);
+  }
+
+  html, body, button, input, select, textarea, .font-mono {
+    font-family: 'Vazirmatn', var(--lg-font-persian), sans-serif !important;
+    letter-spacing: 0 !important;
+  }
+
+  body {
+    background-color: #050811;
+    color: #f1f5f9;
+    font-family: 'Vazirmatn', var(--lg-font-persian), sans-serif;
+    letter-spacing: 0 !important;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* افکت شیشه مایع منطبق با اکوسیستم (Liquid Glass Surface) */
+.glass-panel {
+  background: var(--lg-bg-regular);
+  backdrop-filter: var(--lg-blur-regular);
+  -webkit-backdrop-filter: var(--lg-blur-regular);
+  border: 1px solid var(--lg-border-color);
+  box-shadow: var(--lg-shadow-md), var(--lg-specular-rim);
+}
+
+.glass-panel-interactive {
+  transition: transform 0.22s var(--lg-spring-bounce), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-panel-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.glass-panel-interactive:active {
+  transform: scale(0.94);
+}
+
+.lg-squish:active {
+  transform: scale(0.94);
+  transition: transform 0.14s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+
+/* کانتینر شیشه فرورفته برای فیلدهای ورودی */
+.glass-recessed {
+  background: var(--lg-bg-recessed);
+  border: 1px solid var(--lg-border-subtle);
+  box-shadow: var(--lg-shadow-recessed);
+}
+
+/* اسکرول بار ظریف */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+
+/* عدسی شیشه مایع مرکز دایره */
+.liquid-glass-lens {
+  background: radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(10, 16, 32, 0.88) 88%);
+  backdrop-filter: var(--lg-blur-thick);
+  -webkit-backdrop-filter: var(--lg-blur-thick);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  box-shadow: var(--lg-specular-rim), var(--lg-shadow-lg);
+}
+
+.liquid-glass-bubble {
+  background: var(--lg-bg-thin);
+  backdrop-filter: var(--lg-blur-thin);
+  -webkit-backdrop-filter: var(--lg-blur-thin);
+  border: 1.5px solid var(--lg-border-color);
+  box-shadow: var(--lg-specular-rim), var(--lg-shadow-sm);
+  transition:
+    transform 0.38s var(--lg-spring-bounce),
+    box-shadow 0.45s ease,
+    border-color 0.35s ease,
+    background 0.35s ease,
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    flex 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-specular {
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 44%;
+  background: var(--lg-specular-sheen);
+  border-radius: 9999px 9999px 50% 50%;
+  pointer-events: none;
+}
+
+@keyframes floatBubble {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(20px, -28px) scale(1.06); }
+}
+
+.animate-blob-1 { animation: floatBubble 16s infinite ease-in-out; }
+.animate-blob-2 { animation: floatBubble 20s infinite ease-in-out reverse; }
+.animate-blob-3 { animation: floatBubble 24s infinite ease-in-out 3s; }
+
+@keyframes dashReveal {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}

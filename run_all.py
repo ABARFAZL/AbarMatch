@@ -13,7 +13,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("AbarMatchRunner")
 
 async def run_web():
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8089))
     host = "0.0.0.0"
     logger.info(f"Starting Web API & Admin Dashboard on {host}:{port}")
     config = uvicorn.Config(app=app, host=host, port=port, log_level="info")
