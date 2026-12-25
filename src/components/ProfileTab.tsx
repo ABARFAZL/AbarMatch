@@ -1,30 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserAccount, BankCard } from '../types';
 import { storageService } from '../services/storage';
 import { authService, AuthUserState } from '../services/supabase';
 import { CardsManagementView } from './CardsManagementView';
 import { AbarulAuthModal } from './AbarulAuthModal';
-import { 
-  User, 
-  ShieldCheck, 
-  Fingerprint, 
-  CreditCard, 
-  CheckCircle2, 
+import {
+  Bug,
+  Fingerprint,
+  CreditCard,
+  CheckCircle2,
   ChevronLeft,
-  Camera,
-  Layers,
-  Wallet,
   Lock,
+  Settings,
   Sparkles,
   Smartphone,
-  Info,
   Globe2,
-  Cloud,
   LogOut,
   RefreshCw,
-  ExternalLink,
   Download,
-  ArrowRight
+  X
 } from 'lucide-react';
 
 interface ProfileTabProps {
@@ -41,15 +35,16 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   onSaveUser,
   onRefreshData,
   onOpenInstallModal,
-  onBack,
 }) => {
   const [cards, setCards] = useState<BankCard[]>(storageService.getCards());
   const [isCardsViewOpen, setIsCardsViewOpen] = useState(false);
   const [isBiometric, setIsBiometric] = useState(user.isBiometricActive ?? true);
-  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(user.avatarUrl);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isBugOpen, setIsBugOpen] = useState(false);
+  const [bugText, setBugText] = useState('');
+  const [zoomAvatar, setZoomAvatar] = useState(false);
 
-  // وضعیت‌های مربوط به اکوسیستم یکپارچه ابارول و ابرتیک
+  // وضعیت‌های مربوط به اکوسیستم یکپارچه ابر
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUserState | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -93,26 +88,6 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
   const handleRenameCard = (cardId: string, newName: string) => {
     const updated = storageService.renameCard(cardId, newName);
     setCards(updated);
-  };
-
-  // تعویض عکس پروفایل کاربر با آپلود تصویر دلخواه
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      if (base64) {
-        setAvatarUrl(base64);
-        const updatedUser = {
-          ...user,
-          avatarUrl: base64,
-        };
-        onSaveUser(updatedUser);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleToggleBiometric = () => {
@@ -185,98 +160,86 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
     );
   }
 
+  const displayName = authUser?.name || user.name || 'کاربر ABARPOOL';
+
   return (
-    <div className="space-y-4 text-xs animate-fadeIn pb-24 select-none">
-      
-      {/* ردیف بالای پروفایل یکسان با ABARCORE: عنوان راست + دکمه کوچک تنظیمات بالا-چپ */}
-      <div className="flex items-center justify-between px-1">
-        <h1 className="text-lg font-black text-white">پروفایل</h1>
-        <button
-          type="button"
-          onClick={onOpenInstallModal}
-          aria-label="تنظیمات و نصب"
-          className="w-10 h-10 rounded-full glass-panel border border-white/15 flex items-center justify-center text-white active:scale-95 transition-transform"
-        >
-          <Sparkles className="w-4 h-4 text-emerald-400" />
-        </button>
-      </div>
+    <div className="space-y-4 text-xs animate-fadeIn pb-28 select-none">
 
       {/* ========================================================
-          ۱. بخش بالا وسط: عکس پروفایل و نام کاربر
+          ۱. کارت پروفایل یکپارچه استاندارد ABARFIT / ABARCORE
+             بالا چپ: دکمه تنظیمات (چرخ‌دنده) • بالا راست: دکمه قرمز دایره‌ای گزارش باگ
+             مرکز: آواتار زوم‌شونده + نام + نقش + دکمه فیروزه‌ای ABARAUTH
          ======================================================== */}
-      <div className="glass-panel glass-card-neon rounded-3xl p-6 border-indigo-500/30 flex flex-col items-center justify-center text-center relative overflow-hidden">
-        
-        {/* هاله نوری ملایم پشت سر آواتار */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-28 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-
-        {/* عکس و آواتار کاربر در مرکز با دکمه تغییر عکس */}
-        <div className="relative group">
-          <div 
-            onClick={() => avatarInputRef.current?.click()}
-            className="w-28 h-28 rounded-full bg-gradient-to-tr from-cyan-400 via-indigo-500 to-pink-500 p-1 shadow-2xl shadow-indigo-500/40 cursor-pointer transition-transform duration-300 group-hover:scale-105 flex items-center justify-center"
-            title="برای تغییر عکس کلیک کنید"
-          >
-            <div className="w-full h-full bg-[#0a0f1d] rounded-full flex items-center justify-center overflow-hidden border-2 border-black/40">
-              {avatarUrl ? (
-                <img 
-                  src={avatarUrl} 
-                  alt={user.name} 
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-14 h-14 text-sky-400 group-hover:text-white transition-colors" />
-              )}
-            </div>
-          </div>
-
-          {/* نشان تایید هویت شتاب */}
-          <div className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-emerald-500 border-2 border-[#0a0f1d] flex items-center justify-center shadow-lg" title="حساب رسمی تایید شده">
-            <ShieldCheck className="w-5 h-5 text-white" />
-          </div>
-
-          {/* دکمه دوربین برای تغییر عکس پروفایل */}
-          <button
-            onClick={() => avatarInputRef.current?.click()}
-            className="absolute top-1 right-1 w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 border-2 border-[#0a0f1d] flex items-center justify-center text-white shadow-lg active:scale-95 transition-all"
-            title="تغییر عکس پروفایل"
-          >
-            <Camera className="w-4 h-4" />
-          </button>
-
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
-        </div>
-
-        {/* دکمه متنی برای تعویض عکس */}
+      <div
+        className="rounded-[26px] px-5 pt-6 pb-5 border flex flex-col items-center justify-center text-center relative overflow-hidden shadow-xl"
+        style={{
+          background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(12, 16, 28, 0.90) 100%)',
+          borderColor: 'rgba(16, 185, 129, 0.34)',
+          backdropFilter: 'blur(26px) saturate(190%)',
+        }}
+      >
+        {/* بالا چپ: دکمه شیشه‌ای چرخ‌دنده تنظیمات */}
         <button
-          onClick={() => avatarInputRef.current?.click()}
-          className="mt-2 text-[11px] text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 active:scale-95 transition-all"
+          type="button"
+          onClick={() => setIsSettingsOpen(true)}
+          aria-label="تنظیمات"
+          className="absolute top-[14px] left-[14px] w-10 h-10 rounded-[13px] border border-white/20 bg-white/[0.08] flex items-center justify-center text-white active:scale-90 transition-transform z-10 cursor-pointer"
         >
-          <Camera className="w-3.5 h-3.5" />
-          <span>تغییر عکس پروفایل</span>
+          <Settings className="w-5 h-5" />
         </button>
 
-        {/* نام کاربر دقیقاً زیر عکس در مرکز */}
-        <div className="mt-2">
-          <h2 className="text-lg font-black text-white tracking-tight drop-shadow-sm">
-            {authUser?.name || user.name}
-          </h2>
-          
-          <div className="flex items-center justify-center gap-1.5 mt-1">
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold">
-              مالک حساب • حساب رسمی شتاب
-            </span>
-            <span className="text-[10px] text-slate-400">
-              شهر: {user.branchCity || 'کرمان'}
-            </span>
-          </div>
+        {/* بالا راست: دکمه قرمز دایره‌ای گزارش باگ */}
+        <button
+          type="button"
+          onClick={() => setIsBugOpen(true)}
+          aria-label="گزارش مشکل"
+          className="absolute top-[14px] right-[14px] w-10 h-10 rounded-full border border-red-500/50 bg-red-500/15 text-red-400 flex items-center justify-center active:scale-90 transition-transform z-10 cursor-pointer shadow-[0_6px_16px_rgba(239,68,68,0.22)]"
+        >
+          <Bug className="w-[19px] h-[19px]" />
+        </button>
+
+        {/* آواتار دایره‌ای وسط صفحه با قابلیت بزرگ‌نمایی */}
+        <button
+          type="button"
+          onClick={() => setZoomAvatar(true)}
+          className="w-[84px] h-[84px] rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 shadow-xl active:scale-95 transition-transform overflow-hidden border border-white/30 cursor-pointer"
+        >
+          {user.avatarUrl ? (
+            <img src={user.avatarUrl} alt={displayName} className="w-full h-full rounded-full object-cover" />
+          ) : (
+            <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-3xl font-black text-white">
+              {displayName.charAt(0)}
+            </div>
+          )}
+        </button>
+
+        {/* نام و زیرعنوان */}
+        <h2 className="mt-3 text-[19px] font-black text-white">
+          {displayName}
+        </h2>
+        <div className="text-xs text-slate-400 mt-0.5 font-semibold">
+          {authUser?.email || 'کاربر مدیریت مالی ABARPOOL'}
         </div>
 
+        {/* دکمه شیشه‌ای حاشیه‌فیروزه‌ای مدیریت حساب در ربات ABARAUTH */}
+        {authUser ? (
+          <a
+            href="https://t.me/AbarAuthCoreBot?start=profile"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 py-2.5 px-6 rounded-2xl border border-sky-400/50 bg-sky-400/10 text-sky-300 text-xs font-extrabold active:scale-95 transition-transform inline-flex items-center justify-center"
+          >
+            مدیریت حساب در ربات ABARAUTH
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsAuthModalOpen(true)}
+            className="mt-4 py-2.5 px-6 rounded-2xl border border-sky-400/50 bg-sky-400/10 text-sky-300 text-xs font-extrabold active:scale-95 transition-transform inline-flex items-center justify-center cursor-pointer"
+          >
+            مدیریت حساب در ربات ABARAUTH
+          </button>
+        )}
       </div>
 
       {/* ========================================================
@@ -548,6 +511,119 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           ))}
         </div>
       </div>
+
+      {/* بزرگ‌نمایی آواتار با کلیک */}
+      {zoomAvatar && (
+        <div
+          onClick={() => setZoomAvatar(false)}
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-lg flex items-center justify-center p-6"
+        >
+          <div className="w-56 h-56 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 p-1 overflow-hidden shadow-2xl">
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt={displayName} className="w-full h-full rounded-full object-cover" />
+            ) : (
+              <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-7xl font-black text-white">
+                {displayName.charAt(0)}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* پنجره شیشه‌ای تنظیمات سریع (بازشونده از چرخ‌دنده بالا-چپ) */}
+      {isSettingsOpen && (
+        <div
+          onClick={() => setIsSettingsOpen(false)}
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-lg flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-[26px] border border-white/15 bg-[#101524]/95 p-5 space-y-3 text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-1">
+              <span className="text-sm font-black">تنظیمات ABARPOOL</span>
+              <button type="button" onClick={() => setIsSettingsOpen(false)} className="p-1.5 rounded-full bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+              <span className="text-xs font-bold">قفل اثرانگشت و اسکن چهره</span>
+              <button
+                type="button"
+                onClick={handleToggleBiometric}
+                className={`w-11 h-6 rounded-full transition-colors relative p-0.5 ${isBiometric ? 'bg-emerald-500' : 'bg-slate-700'}`}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${isBiometric ? 'translate-x-0' : '-translate-x-5'}`} />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSettingsOpen(false);
+                onOpenInstallModal?.();
+              }}
+              className="w-full py-2.5 px-4 rounded-2xl bg-white/[0.06] border border-white/15 text-xs font-bold flex items-center justify-between"
+            >
+              <span>نصب نسخه همراه روی گوشی و دسکتاپ</span>
+              <Download className="w-4 h-4 text-emerald-400" />
+            </button>
+            <a
+              href="https://abargit.vercel.app/#abarpool"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-extrabold flex items-center justify-between"
+            >
+              <span>درباره برنامه و خانواده ابر (ABARGIT)</span>
+              <ChevronLeft className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* پنجره شیشه‌ای گزارش باگ (بازشونده از دکمه قرمز بالا-راست) */}
+      {isBugOpen && (
+        <div
+          onClick={() => setIsBugOpen(false)}
+          className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-lg flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-[26px] border border-red-500/40 bg-[#101524]/95 p-5 space-y-3.5 text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-full bg-red-500/15 border border-red-500/50 text-red-400 flex items-center justify-center">
+                  <Bug className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-black">گزارش مشکل در ABARPOOL</span>
+              </div>
+              <button type="button" onClick={() => setIsBugOpen(false)} className="p-1.5 rounded-full bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <textarea
+              rows={4}
+              value={bugText}
+              onChange={(e) => setBugText(e.target.value)}
+              placeholder="مشکل یا پیشنهادی که دیدید را کوتاه بنویسید..."
+              className="w-full rounded-2xl border border-white/15 bg-black/40 p-3 text-xs text-white placeholder:text-slate-500 outline-none resize-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const t = bugText.trim();
+                if (!t) return;
+                window.open(`https://t.me/ABARFAZL?text=${encodeURIComponent(`گزارش مشکل در ABARPOOL:\n${t}`)}`, '_blank', 'noopener');
+                setBugText('');
+                setIsBugOpen(false);
+              }}
+              className="w-full py-2.5 rounded-2xl bg-red-500/20 border border-red-500/50 text-red-300 text-xs font-black active:scale-95 transition-transform"
+            >
+              ارسال گزارش به پشتیبانی
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* مودال ورود یکپارچه اکوسیستم */}
       <AbarulAuthModal

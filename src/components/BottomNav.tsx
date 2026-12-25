@@ -33,31 +33,32 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, fu
 
   return (
     <nav
-      className="fixed left-0 right-0 z-40 px-3 pointer-events-none select-none flex justify-center"
+      className="fixed left-0 right-0 z-40 px-[14px] pointer-events-none select-none flex justify-center"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
     >
-      {/* کپسول شناور شیشه ضخیم مطابق اکوسیستم */}
+      {/* کپسول شناور شیشه ضخیم یکپارچه مطابق استاندارد رسمی ABARFIT / ABARCORE */}
       <div
         dir="rtl"
-        className="pointer-events-auto relative w-[min(92vw,360px)] h-[58px] rounded-full p-1.5 flex items-center"
+        className="pointer-events-auto relative h-[62px] rounded-full py-[5px] px-[6px] flex items-center"
         style={{
-          background: 'var(--lg-bg-thick)',
-          backdropFilter: 'var(--lg-blur-thick)',
-          WebkitBackdropFilter: 'var(--lg-blur-thick)',
-          border: '1px solid var(--lg-border-color)',
-          boxShadow: 'var(--lg-shadow-lg), var(--lg-specular-rim)',
+          width: 'min(calc(100vw - 28px), 392px)',
+          background: 'rgba(14, 18, 28, 0.86)',
+          backdropFilter: 'blur(34px) saturate(200%)',
+          WebkitBackdropFilter: 'blur(34px) saturate(200%)',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          boxShadow: '0 18px 44px rgba(0, 0, 0, 0.62), inset 0 1px 1px rgba(255, 255, 255, 0.24)',
         }}
       >
         {/* حباب لغزان فوری (0ms Instant Nav Glide) با جهت RTL */}
         <div
-          className="absolute top-1.5 bottom-1.5 rounded-full pointer-events-none"
+          className="absolute top-[5px] bottom-[5px] rounded-full pointer-events-none"
           style={{
             width: `calc((100% - 12px) / ${tabs.length})`,
             right: `calc(6px + ${activeIdx} * ((100% - 12px) / ${tabs.length}))`,
-            background: 'rgba(255, 45, 85, 0.16)',
-            border: '1px solid rgba(255, 45, 85, 0.45)',
-            boxShadow: '0 0 18px rgba(255, 45, 85, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35)',
-            transition: 'right 0.36s cubic-bezier(0.22, 1.24, 0.36, 1)',
+            background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.10))',
+            border: '1.15px solid rgba(16, 185, 129, 0.52)',
+            boxShadow: '0 0 18px rgba(16, 185, 129, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.35)',
+            transition: 'right 0.3s cubic-bezier(0.22, 1.24, 0.36, 1)',
           }}
         />
 
@@ -70,15 +71,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, fu
               key={tab.id}
               type="button"
               onClick={() => onChangeTab(tab.id)}
-              className="relative z-10 flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 outline-none cursor-pointer lg-squish"
+              className="relative z-10 flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 outline-none cursor-pointer lg-squish min-w-0"
             >
               <div className="relative flex items-center justify-center">
                 <Icon
-                  className="w-[18px] h-[18px]"
+                  className="w-[20px] h-[20px]"
                   style={{
-                    color: isActive ? '#FF2D55' : 'rgba(255, 255, 255, 0.68)',
-                    transform: isActive ? 'scale(1.18)' : 'scale(1)',
-                    transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease',
+                    color: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.62)',
+                    transform: isActive ? 'scale(1.12)' : 'scale(1)',
+                    transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease',
                   }}
                 />
                 {tab.badge !== undefined && (
@@ -88,10 +89,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, fu
                 )}
               </div>
               <span
-                className="text-[9.5px] leading-none truncate max-w-full"
+                className="text-[10.5px] leading-none truncate max-w-full mt-0.5"
                 style={{
-                  color: isActive ? '#FF2D55' : 'rgba(255, 255, 255, 0.65)',
-                  fontWeight: isActive ? 700 : 500,
+                  color: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.62)',
+                  fontWeight: isActive ? 800 : 600,
                 }}
               >
                 {tab.label}
