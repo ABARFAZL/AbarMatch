@@ -16,13 +16,25 @@ export interface AuthUserState {
   id: string;
   email: string;
   name?: string;
+  telegramId?: string;
+  username?: string;
+  phone?: string;
+  avatarUrl?: string;
+  sessionToken?: string;
   createdAt?: string;
 }
 
+const ABARPOOL_AUTH_KEY = 'abarpool_abarauth_session_v1';
+
 export const authService = {
-  // دریافت کاربر فعلی
+  // دریافت کاربر فعلی (اولویت با نشست رسمی ABARAUTH)
   async getCurrentUser(): Promise<AuthUserState | null> {
     try {
+      const rawAbar = localStorage.getItem(ABARPOOL_AUTH_KEY);
+      if (rawAbar) {
+        const parsed = JSON.parse(rawAbar);
+        if (parsed && (parsed.telegramId || parsed.id)) return parsed as AuthUserState;
+      }
       const { data: { session }, error } = await supabase.auth.getSession();
       if (error || !session?.user) return null;
       

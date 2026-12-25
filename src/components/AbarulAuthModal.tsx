@@ -1,18 +1,10 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  Lock, 
-  Mail, 
-  User, 
-  Sparkles, 
-  CheckCircle2, 
-  AlertCircle, 
-  ArrowRight,
-  ShieldCheck,
-  Globe2,
-  RefreshCw
-} from 'lucide-react';
-import { authService, AuthUserState } from '../services/supabase';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Send, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AuthUserState } from '../services/supabase';
+
+const API_BASE = 'https://abar-auth-core-bot.vercel.app/api';
+const BOT_USER = 'AbarAuthCoreBot';
+export const ABARPOOL_AUTH_STORAGE_KEY = 'abarpool_abarauth_session_v1';
 
 interface AbarulAuthModalProps {
   isOpen: boolean;
@@ -25,227 +17,292 @@ export const AbarulAuthModal: React.FC<AbarulAuthModalProps> = ({
   onClose,
   onAuthSuccess,
 }) => {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpStage, setOtpStage] = useState(false);
+  const [phoneToken, setPhoneToken] = useState('');
+  const [attempts, setAttempts] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [waitingTg, setWaitingTg] = useState(false);
+  const [showVpn, setShowVpn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [welcome, setWelcome] = useState<AuthUserState | null>(null);
+  const pollRef = useRef<number | null>(null);
+  const vpnRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      if (vpnRef.current) clearTimeout(vpnRef.current);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
+  const digits = phone.replace(/\D/g, '');
+  const phoneReady = digits.length >= 10;
 
-    if (!email.includes('@')) {
-      setErrorMsg('لطفاً یک ایمیل معتبر وارد کنید.');
-      return;
-    }
-
-    if (password.length < 6) {
-      setErrorMsg('رمز عبور باید حداقل ۶ رقم یا حرف باشد.');
-      return;
-    }
-
-    setIsLoading(true);
-
+  const persistAndWelcome = (rawProfile: any, sessionToken = '') => {
+    const tgId = String(rawProfile?.telegram_id || '');
+    const uname = String(rawProfile?.telegram_username || rawProfile?.username || '').replace(/^@/, '');
+    const fullName = String(rawProfile?.full_name || 'کاربر ABARPOOL');
+    const avatarUrl = String(rawProfile?.avatar_url || '');
+    const userPhone = String(rawProfile?.phone || digits || '');
+    const mapped: AuthUserState = {
+      id: tgId || `abar_${Date.now()}`,
+      email: uname ? `@${uname}` : (userPhone || 'ABARAUTH'),
+      name: fullName,
+      telegramId: tgId,
+      username: uname,
+      phone: userPhone,
+      avatarUrl,
+      sessionToken,
+    };
     try {
-      if (mode === 'signin') {
-        const res = await authService.signIn(email, password);
-        if (res.success && res.user) {
-          setSuccessMsg('با موفقیت وارد حساب اکوسیستم شدید!');
-          setTimeout(() => {
-            onAuthSuccess(res.user!);
-            onClose();
-          }, 800);
-        } else {
-          setErrorMsg(res.error || 'ایمیل یا کلمه عبور اشتباه است.');
-        }
+      localStorage.setItem(ABARPOOL_AUTH_STORAGE_KEY, JSON.stringify(mapped));
+      const rawLocalUser = localStorage.getItem('abarul_modir_mali_user_v1');
+      const cur = rawLocalUser ? JSON.parse(rawLocalUser) : {};
+      localStorage.setItem(
+        'abarul_modir_mali_user_v1',
+        JSON.stringify({
+          ...cur,
+          name: fullName,
+          telegramId: tgId,
+          telegram_id: tgId,
+          username: uname,
+          phone: userPhone,
+          avatarUrl: avatarUrl || cur.avatarUrl,
+        })
+      );
+    } catch {}
+    setWaitingTg(false);
+    setWelcome(mapped);
+  };
+
+  const requestPhoneCode = async () => {
+    if (!phoneReady || loading) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const r = await fetch(`${API_BASE}/auth/request-phone`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: digits, app_id: 'abarpool', app_name: 'ABARPOOL', platform: 'mobile' }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (d.login_token) setPhoneToken(String(d.login_token));
+      if (r.ok && d.sent_direct) {
+        setOtpStage(true);
+        setAttempts(0);
       } else {
-        const res = await authService.signUp(email, password, name);
-        if (res.success) {
-          setSuccessMsg('حساب اکوسیستم با موفقیت ایجاد شد! اکنون وارد شدید.');
-          if (res.user) {
-            setTimeout(() => {
-              onAuthSuccess(res.user!);
-              onClose();
-            }, 800);
-          } else {
-            setTimeout(() => {
-              setMode('signin');
-              setSuccessMsg('اکانت ساخته شد. لطفاً رمز عبور را وارد کنید.');
-            }, 1000);
-          }
-        } else {
-          setErrorMsg(res.error || 'خطا در ثبت‌نام حساب جدید.');
-        }
+        setErrorMsg(d.message || 'برای ورود اولیه یک‌بار روی دکمه آبی «ورود سریع با تلگرام» بزنید.');
       }
-    } catch (err: any) {
-      setErrorMsg('خطا در اتصال به سرور مرکزی اکوسیستم.');
+    } catch {
+      setErrorMsg('ارتباط با سرور ABARAUTH برقرار نشد؛ اینترنت یا فیلترشکن را بررسی کنید.');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
+    }
+  };
+
+  const verifyOtpCode = async () => {
+    const cleanOtp = otp.replace(/\D/g, '');
+    if (cleanOtp.length < 6) {
+      setErrorMsg('هر ۶ رقم کد ارسال‌شده در تلگرام را کامل وارد کنید.');
+      return;
+    }
+    if (attempts >= 4) {
+      setErrorMsg('سقف ۴ تلاش تکمیل شد؛ دوباره کد بگیرید یا با تلگرام وارد شوید.');
+      return;
+    }
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const r = await fetch(`${API_BASE}/auth/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login_token: phoneToken, phone: digits, otp_code: cleanOtp, code: cleanOtp, app_id: 'abarpool' }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && (d.profile || d.user)) {
+        persistAndWelcome(d.profile || d.user, d.session_token || '');
+      } else {
+        const next = attempts + 1;
+        setAttempts(next);
+        setErrorMsg(d.error || `کد نادرست است — ${next} بار سوخته شد • ${Math.max(0, 4 - next)} بار باقی مانده از 4 بار.`);
+      }
+    } catch {
+      setErrorMsg('خطا در بررسی کد تایید.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startTelegramLogin = async () => {
+    setWaitingTg(true);
+    setShowVpn(false);
+    setErrorMsg(null);
+    try {
+      const reqRes = await fetch(`${API_BASE}/auth/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ app_id: 'abarpool', app_name: 'ABARPOOL', platform: 'mobile', device_name: 'ABARPOOL PWA' }),
+      });
+      const reqData = await reqRes.json().catch(() => ({}));
+      const token = String(reqData.login_token || '');
+      const deepLink = String(reqData.deep_link || `https://t.me/${BOT_USER}?start=${token}`);
+      if (!token) {
+        setWaitingTg(false);
+        setErrorMsg('خطا در ساخت پیوند امن ورود؛ دوباره تلاش کنید.');
+        return;
+      }
+      window.open(deepLink, '_blank', 'noopener');
+      if (vpnRef.current) clearTimeout(vpnRef.current);
+      vpnRef.current = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') setShowVpn(true);
+      }, 4500);
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = window.setInterval(async () => {
+        try {
+          const r = await fetch(`${API_BASE}/auth/status?login_token=${encodeURIComponent(token)}`);
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d.approved || d.verified || d.status === 'approved') {
+            if (pollRef.current) clearInterval(pollRef.current);
+            if (vpnRef.current) clearTimeout(vpnRef.current);
+            persistAndWelcome(d.profile || d.user || {}, d.session_token || '');
+          }
+        } catch {}
+      }, 2200);
+    } catch {
+      setWaitingTg(false);
+      setShowVpn(true);
+      setErrorMsg('ارتباط با سرور ABARAUTH برقرار نشد؛ فیلترشکن را روشن کنید.');
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn select-none">
-      <div className="relative w-full max-w-md glass-panel glass-card-neon rounded-3xl p-6 border-indigo-500/40 shadow-2xl overflow-hidden bg-gradient-to-b from-[#0e1629] via-[#090d18] to-[#05070d]">
-        
-        {/* هاله نورانی پس‌زمینه */}
-        <div className="absolute top-0 right-1/4 w-48 h-32 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-48 h-32 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
-
-        {/* دکمه بستن */}
+    <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn select-none">
+      <div className="relative w-full max-w-sm rounded-[28px] p-6 border border-white/15 bg-[#0b101d]/95 shadow-2xl overflow-hidden text-white">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors"
+          className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* سربرگ هویت اکوسیستم */}
-        <div className="text-center mt-2 mb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold mb-3">
-            <Globe2 className="w-3.5 h-3.5 text-sky-400" />
-            <span>حساب یکپارچه اکوسیستم (SSO)</span>
-          </div>
-
-          <h2 className="text-xl font-black text-white drop-shadow-sm">
-            {mode === 'signin' ? 'ورود با حساب اکوسیستم' : 'عضویت در اکوسیستم ابر'}
-          </h2>
-          
-          <p className="text-xs text-slate-400 mt-1.5 leading-relaxed px-4">
-            یک حساب کاربری واحد برای تمامی سامانه‌های <span className="text-sky-300 font-bold">ابارول (خط‌کش)</span>، <span className="text-indigo-300 font-bold">ابرتیک</span> و <span className="text-emerald-300 font-bold">ابارپول</span>
-          </p>
-        </div>
-
-        {/* انتخاب بین ورود و ثبت‌نام */}
-        <div className="flex bg-white/5 p-1 rounded-2xl border border-white/10 mb-5 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => { setMode('signin'); setErrorMsg(null); }}
-            className={`flex-1 py-2.5 rounded-xl transition-all duration-300 ${
-              mode === 'signin'
-                ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-lg shadow-indigo-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            ورود به حساب
-          </button>
-          
-          <button
-            type="button"
-            onClick={() => { setMode('signup'); setErrorMsg(null); }}
-            className={`flex-1 py-2.5 rounded-xl transition-all duration-300 ${
-              mode === 'signup'
-                ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-lg shadow-indigo-500/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            ساخت حساب جدید
-          </button>
-        </div>
-
-        {/* پیام‌های وضعیت */}
-        {errorMsg && (
-          <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-300 text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="mb-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-300 text-xs">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* فرم ورود و ثبت‌نام */}
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-          {mode === 'signup' && (
-            <div className="space-y-1">
-              <label className="text-slate-300 font-bold block text-[11px]">نام و نام خانوادگی:</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="مثال: ابوالفضل تاج‌الدینی"
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-3.5 py-2.5 pl-10 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition-colors"
-                />
-                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-              </div>
+        {welcome ? (
+          <div className="flex flex-col items-center text-center py-3 space-y-3">
+            <div className="w-[116px] h-[116px] rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-400 p-1 shadow-xl overflow-hidden">
+              {welcome.avatarUrl ? (
+                <img src={welcome.avatarUrl} alt={welcome.name} className="w-full h-full rounded-full object-cover" />
+              ) : (
+                <div className="w-full h-full rounded-full bg-[#090d18] flex items-center justify-center text-4xl font-black">
+                  {(welcome.name || 'ا')[0]}
+                </div>
+              )}
             </div>
-          )}
-
-          <div className="space-y-1">
-            <label className="text-slate-300 font-bold block text-[11px]">ایمیل حساب کاربری:</label>
-            <div className="relative">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="example@gmail.com"
-                dir="ltr"
-                className="w-full bg-white/5 border border-white/10 rounded-2xl px-3.5 py-2.5 pl-10 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition-colors"
-              />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+            <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-extrabold">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>ورود به ABARPOOL تایید شد</span>
             </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-slate-300 font-bold block text-[11px]">کلمه عبور:</label>
-            <div className="relative">
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="حداقل ۶ کاراکتر"
-                dir="ltr"
-                className="w-full bg-white/5 border border-white/10 rounded-2xl px-3.5 py-2.5 pl-10 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition-colors"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full mt-2 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50"
-          >
-            {isLoading ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>در حال ارتباط با سرور...</span>
-              </>
-            ) : mode === 'signin' ? (
-              <>
-                <span>ورود به سامانه</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>ثبت‌نام و عضویت در اکوسیستم</span>
-              </>
+            <h2 className="text-xl font-black">{welcome.name}</h2>
+            {welcome.username && (
+              <div dir="ltr" className="text-xs text-slate-400">@{welcome.username}</div>
             )}
-          </button>
-        </form>
+            <button
+              type="button"
+              onClick={() => {
+                onAuthSuccess(welcome);
+                onClose();
+              }}
+              className="w-full mt-2 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm active:scale-95 transition-transform"
+            >
+              ادامه و همگام‌سازی ابری
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3.5 pt-2">
+            <div className="text-center space-y-1">
+              <div className="text-lg font-black">ورود یکپارچه ABARAUTH</div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                با حساب مرکزی خانواده ابر وارد شوید تا تمام اطلاعات مالی شما در ابر ذخیره و همگام بماند.
+              </p>
+            </div>
 
-        {/* بنر اطمینان از امنیت و سینک یکپارچه */}
-        <div className="mt-5 p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/20 flex items-center gap-2.5 text-[10px] text-slate-300">
-          <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
-          <span>
-            امنیت و رمزنگاری داده‌ها مطابق با استاندارد جهانی. با ورود به این حساب، اطلاعات شما روی گوشی و وب همواره محفوظ و همگام خواهد بود.
-          </span>
-        </div>
+            {errorMsg && (
+              <div className="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center gap-2 text-rose-200 text-[11px]">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
+            <input
+              type="tel"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0912 345 6789"
+              className="w-full text-center text-sm font-bold py-3 px-4 rounded-2xl bg-black/40 border border-white/15 text-white placeholder:text-slate-500 outline-none focus:border-sky-400/60"
+            />
+
+            <div
+              className="overflow-hidden transition-all duration-300 space-y-2.5"
+              style={{ maxHeight: phoneReady ? '180px' : '0px', opacity: phoneReady ? 1 : 0 }}
+            >
+              <button
+                type="button"
+                disabled={loading}
+                onClick={requestPhoneCode}
+                className="w-full py-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs active:scale-95 transition-transform disabled:opacity-60"
+              >
+                {loading ? 'در حال ارسال...' : 'دریافت کد تایید از تلگرام'}
+              </button>
+
+              {otpStage && (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="کد ۶ رقمی"
+                    className="w-full text-center text-base font-black tracking-widest py-2.5 rounded-2xl bg-black/45 border border-emerald-400/40 text-white outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={verifyOtpCode}
+                    className="w-full py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition-transform"
+                  >
+                    تایید کد ۶ رقمی
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={startTelegramLogin}
+              className="w-full py-3 rounded-2xl bg-[#1D9BD8] hover:bg-[#198ec7] text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
+            >
+              {waitingTg ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              <span>{waitingTg ? 'منتظر تایید در تلگرام...' : 'ورود سریع با تلگرام'}</span>
+            </button>
+
+            {showVpn && (
+              <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] leading-relaxed text-center">
+                اگر تلگرام باز نشد، فیلترشکن (VPN) را روشن کنید و دوباره روی «ورود سریع با تلگرام» بزنید.
+              </div>
+            )}
+
+            <div className="pt-1 flex items-center justify-center gap-1.5 text-[10.5px] text-slate-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+              <span>ربات رسمی تایید هویت بدون پیامک: @{BOT_USER}</span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

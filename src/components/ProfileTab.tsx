@@ -124,16 +124,33 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
 
   // خروج از حساب
   const handleSignOut = async () => {
+    localStorage.removeItem('abarpool_abarauth_session_v1');
     await authService.signOut();
     setAuthUser(null);
     setSyncStatus(null);
   };
 
-  // ورود موفق در مودال
+  // ورود موفق در مودال ABARAUTH
   const handleAuthSuccess = async (loggedUser: AuthUserState) => {
     setAuthUser(loggedUser);
+    onSaveUser({
+      ...user,
+      name: loggedUser.name || user.name,
+      avatarUrl: loggedUser.avatarUrl || user.avatarUrl,
+    });
     setIsSyncing(true);
-    await storageService.syncWithCloud(loggedUser.id);
+    try {
+      if (loggedUser.telegramId) {
+        const res = await fetch(`https://abar-auth-core-bot.vercel.app/api/cloud-db?app_id=abarpool&telegram_id=${encodeURIComponent(loggedUser.telegramId)}`);
+        const j = await res.json().catch(() => ({}));
+        if (j.ok && j.data) {
+          if (Array.isArray(j.data.assets)) storageService.saveAssets(j.data.assets);
+          if (Array.isArray(j.data.debts)) storageService.saveDebts(j.data.debts);
+          if (Array.isArray(j.data.transactions)) storageService.saveTransactions(j.data.transactions);
+        }
+      }
+      await storageService.syncWithCloud(loggedUser.id);
+    } catch {}
     setIsSyncing(false);
     onRefreshData();
   };
@@ -613,6 +630,18 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
               onClick={() => {
                 const t = bugText.trim();
                 if (!t) return;
+                fetch('https://abar-auth-core-bot.vercel.app/api/events', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    event: 'bug_report',
+                    app_id: 'abarpool',
+                    telegram_id: authUser?.telegramId || null,
+                    username: authUser?.username || null,
+                    full_name: displayName,
+                    message: t,
+                  }),
+                }).catch(() => {});
                 window.open(`https://t.me/ABARFAZL?text=${encodeURIComponent(`گزارش مشکل در ABARPOOL:\n${t}`)}`, '_blank', 'noopener');
                 setBugText('');
                 setIsBugOpen(false);
