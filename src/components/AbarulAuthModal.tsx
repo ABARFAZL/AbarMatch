@@ -160,19 +160,25 @@ export const AbarulAuthModal: React.FC<AbarulAuthModalProps> = ({
       vpnRef.current = window.setTimeout(() => {
         if (document.visibilityState === 'visible') setShowVpn(true);
       }, 4500);
-      if (pollRef.current) clearInterval(pollRef.current);
-      pollRef.current = window.setInterval(async () => {
+      const checkNow = async () => {
         try {
-          const r = await fetch(`${API_BASE}/auth/status?login_token=${encodeURIComponent(token)}`);
+          const r = await fetch(`${API_BASE}/auth/status?login_token=${encodeURIComponent(token)}`, { cache: 'no-store' });
           if (!r.ok) return;
           const d = await r.json();
           if (d.approved || d.verified || d.status === 'approved') {
             if (pollRef.current) clearInterval(pollRef.current);
             if (vpnRef.current) clearTimeout(vpnRef.current);
+            window.removeEventListener('focus', checkNow);
+            document.removeEventListener('visibilitychange', onVis);
             persistAndWelcome(d.profile || d.user || {}, d.session_token || '');
           }
         } catch {}
-      }, 2200);
+      };
+      const onVis = () => { if (document.visibilityState === 'visible') checkNow(); };
+      window.addEventListener('focus', checkNow);
+      document.addEventListener('visibilitychange', onVis);
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = window.setInterval(checkNow, 1500);
     } catch {
       setWaitingTg(false);
       setShowVpn(true);
